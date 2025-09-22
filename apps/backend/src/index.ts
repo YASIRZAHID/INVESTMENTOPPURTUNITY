@@ -21,16 +21,22 @@ const fastify = Fastify({
 fastify.register(helmet);
 
 // Add CORS manually
-fastify.addHook('onRequest', async (request, reply) => {
-  reply.header('Access-Control-Allow-Origin', '*');
-  reply.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  reply.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-user-email');
-  reply.header('Access-Control-Allow-Credentials', 'true');
+fastify.addHook("onRequest", async (request, reply) => {
+  reply.header("Access-Control-Allow-Origin", "*");
+  reply.header(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+  );
+  reply.header(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, x-user-email"
+  );
+  reply.header("Access-Control-Allow-Credentials", "true");
 });
 
 // Handle preflight requests
-fastify.addHook('onRequest', async (request, reply) => {
-  if (request.method === 'OPTIONS') {
+fastify.addHook("onRequest", async (request, reply) => {
+  if (request.method === "OPTIONS") {
     reply.code(204).send();
   }
 });
@@ -57,7 +63,23 @@ fastify.register(notificationsRoutes, { prefix: "/api" });
 
 // Health check
 fastify.get("/health", async (request, reply) => {
-  return { status: "ok", timestamp: new Date().toISOString() };
+  try {
+    // Test database connectivity
+    await prisma.$queryRaw`SELECT 1`;
+    return {
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      database: "connected",
+    };
+  } catch (error) {
+    reply.code(503);
+    return {
+      status: "error",
+      timestamp: new Date().toISOString(),
+      database: "disconnected",
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
 });
 
 // Graceful shutdown
