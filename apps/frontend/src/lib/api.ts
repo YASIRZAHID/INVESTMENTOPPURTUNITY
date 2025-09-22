@@ -21,7 +21,7 @@ class ApiClient {
     const hasBody = options.body !== undefined;
     const headers: Record<string, string> = {
       'x-user-email': this.userEmail,
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
     
     if (hasBody) {
